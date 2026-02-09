@@ -5,7 +5,7 @@
 //as SDL cannot capture input from windows it does not create itself.
 //SDL is used only to handle joysticks / gamepads.
 
-#include <SDL/SDL.h>
+#include <SDL3/SDL.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
 
@@ -142,14 +142,14 @@ struct pInputSDL {
     //Joypad(s)
     //=========
 
-    SDL_JoystickUpdate();
+    SDL_UpdateJoysticks();
     for(unsigned i = 0; i < Joypad::Count; i++) {
       if(!device.gamepad[i]) continue;
 
       //POV hats
-      unsigned hats = min((unsigned)Joypad::Hats, SDL_JoystickNumHats(device.gamepad[i]));
+      unsigned hats = min((unsigned)Joypad::Hats, SDL_GetNumJoystickHats(device.gamepad[i]));
       for(unsigned hat = 0; hat < hats; hat++) {
-        uint8_t state = SDL_JoystickGetHat(device.gamepad[i], hat);
+        uint8_t state = SDL_GetJoystickHat(device.gamepad[i], hat);
         if(state & SDL_HAT_UP   ) table[joypad(i).hat(hat)] |= Joypad::HatUp;
         if(state & SDL_HAT_RIGHT) table[joypad(i).hat(hat)] |= Joypad::HatRight;
         if(state & SDL_HAT_DOWN ) table[joypad(i).hat(hat)] |= Joypad::HatDown;
@@ -157,14 +157,14 @@ struct pInputSDL {
       }
 
       //axes
-      unsigned axes = min((unsigned)Joypad::Axes, SDL_JoystickNumAxes(device.gamepad[i]));
+      unsigned axes = min((unsigned)Joypad::Axes, SDL_GetNumJoystickAxes(device.gamepad[i]));
       for(unsigned axis = 0; axis < axes; axis++) {
-        table[joypad(i).axis(axis)] = (int16_t)SDL_JoystickGetAxis(device.gamepad[i], axis);
+        table[joypad(i).axis(axis)] = (int16_t)SDL_GetJoystickAxis(device.gamepad[i], axis);
       }
 
       //buttons
       for(unsigned button = 0; button < Joypad::Buttons; button++) {
-        table[joypad(i).button(button)] = (bool)SDL_JoystickGetButton(device.gamepad[i], button);
+        table[joypad(i).button(button)] = (bool)SDL_GetJoystickButton(device.gamepad[i], button);
       }
     }
 
@@ -172,8 +172,14 @@ struct pInputSDL {
   }
 
   bool init() {
-    SDL_InitSubSystem(SDL_INIT_JOYSTICK);
-    SDL_JoystickEventState(SDL_IGNORE);
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
+    bool result = SDL_Init(SDL_INIT_JOYSTICK);
+    if (!result) {
+      fprintf(stderr, "Init Joystick failure: %s\n", SDL_GetError());
+      return false;
+    }
+
+    SDL_SetJoystickEventsEnabled(false);
 
     device.display = XOpenDisplay(0);
     device.rootwindow = DefaultRootWindow(device.display);
@@ -196,14 +202,27 @@ struct pInputSDL {
     XFreePixmap(device.display, pixmap);
     XFreeColors(device.display, colormap, &black.pixel, 1, 0);
 
+    resetJoysticks();
+
     device.mouseacquired = false;
     device.relativex = 0;
     device.relativey = 0;
 
-    unsigned joypads = min((unsigned)Joypad::Count, SDL_NumJoysticks());
-    for(unsigned i = 0; i < joypads; i++) device.gamepad[i] = SDL_JoystickOpen(i);
-
     return true;
+  }
+
+  void resetJoysticks() {
+    int num_joypads;
+    SDL_JoystickID* joy_ids = SDL_GetJoysticks(&num_joypads);
+    for(unsigned i = 0; i < Joypad::Count; i++) {
+      if(device.gamepad[i]) SDL_CloseJoystick(device.gamepad[i]);
+      device.gamepad[i] = 0;
+    }
+
+    for(unsigned i = 0; i < num_joypads; i++) {
+      device.gamepad[i] = SDL_OpenJoystick(joy_ids[i]);
+    }
+    SDL_free(joy_ids);
   }
 
   void term() {
@@ -211,7 +230,7 @@ struct pInputSDL {
     XFreeCursor(device.display, device.InvisibleCursor);
 
     for(unsigned i = 0; i < Joypad::Count; i++) {
-      if(device.gamepad[i]) SDL_JoystickClose(device.gamepad[i]);
+      if(device.gamepad[i]) SDL_CloseJoystick(device.gamepad[i]);
       device.gamepad[i] = 0;
     }
 

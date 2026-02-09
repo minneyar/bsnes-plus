@@ -35,7 +35,7 @@ else
 endif
 
 # ruby
-rubyflags := $(if $(findstring .sdl,$(ruby)),`sdl-config --cflags`)
+rubyflags := $(if $(findstring .sdl,$(ruby)),`pkg-config sdl3 --cflags`)
 rubyflags += $(if $(findstring .qt,$(ruby)),$(qtinc))
 
 # gross hack because at some point gcc optimization started breaking rawinput
@@ -43,7 +43,7 @@ ifeq ($(platform),$(filter $(platform),win msys))
   rubyflags += -O0
 endif
 
-link += $(if $(findstring .sdl,$(ruby)),`sdl-config --libs`)
+link += $(if $(findstring .sdl,$(ruby)),`pkg-config sdl3 --libs`)
 link += $(if $(findstring video.direct3d,$(ruby)),-ld3d9)
 link += $(if $(findstring video.directdraw,$(ruby)),-lddraw)
 link += $(if $(findstring video.glx,$(ruby)),-lGL)
