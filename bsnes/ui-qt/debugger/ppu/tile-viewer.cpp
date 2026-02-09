@@ -19,7 +19,7 @@ TileViewer::TileViewer() {
   layout = new QHBoxLayout;
   layout->setSizeConstraint(QLayout::SetMinimumSize);
   layout->setAlignment(Qt::AlignLeft);
-  layout->setMargin(Style::WindowMargin);
+  layout->setContentsMargins(Style::WindowMargin, Style::WindowMargin, Style::WindowMargin, Style::WindowMargin);
   layout->setSpacing(Style::WidgetSpacing);
   setLayout(layout);
 
@@ -197,7 +197,7 @@ TileViewer::TileViewer() {
 
   connect(imageGridWidget, SIGNAL(selectedChanged()), this, SLOT(updateTileInfo()));
 
-  connect(vramBaseButtonGroup, SIGNAL(buttonClicked(int)), this, SLOT(onVramBaseButtonClicked(int)));
+  connect(vramBaseButtonGroup, SIGNAL(idClicked(int)), this, SLOT(onVramBaseButtonClicked(int)));
 }
 
 void TileViewer::autoUpdate() {

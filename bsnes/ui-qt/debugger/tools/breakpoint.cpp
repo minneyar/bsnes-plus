@@ -327,7 +327,7 @@ BreakpointEditor::BreakpointEditor() {
   application.windowList.append(this);
 
   layout = new QVBoxLayout;
-  layout->setMargin(Style::WindowMargin);
+  layout->setContentsMargins(Style::WindowMargin, Style::WindowMargin, Style::WindowMargin, Style::WindowMargin);
   layout->setSpacing(Style::WidgetSpacing);
   setLayout(layout);
 
@@ -365,7 +365,7 @@ BreakpointEditor::BreakpointEditor() {
   header->setSectionResizeMode(QHeaderView::ResizeToContents);
   
   btnLayout = new QHBoxLayout;
-  btnLayout->setMargin(0);
+  btnLayout->setContentsMargins(0, 0, 0, 0);
   btnLayout->setSpacing(Style::WidgetSpacing);
   layout->addLayout(btnLayout);
   
@@ -431,7 +431,7 @@ void BreakpointEditor::addBreakpoint(const string& addr, const string& mode, con
   if (model->insertRow(row)) {
     string sourceStr = source;
     sourceStr.lower();
-    int nSource = sources.indexOf(sourceStr);
+    int nSource = sources.indexOf(QString(sourceStr));
     if (nSource < 0) return;
     model->setData(model->index(row, BreakpointModel::BreakSource), nSource);
 
@@ -486,7 +486,7 @@ int32_t BreakpointEditor::indexOfBreakpointExec(uint32_t addr, const string &sou
     if((b.mode & (unsigned)SNES::Debugger::Breakpoint::Mode::Exec) 
        && addr >= b.addr 
        && addr <= (b.addr_end ? b.addr_end : b.addr)
-       && sources.indexOf(source) == (unsigned)b.source) {
+       && sources.indexOf(QString(source)) == (unsigned)b.source) {
       return n;
     }
   }

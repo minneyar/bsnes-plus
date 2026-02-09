@@ -3,7 +3,7 @@ BSXSettingsWindow *bsxSettingsWindow;
 
 BSXSettingsWindow::BSXSettingsWindow() {
   layout = new QVBoxLayout;
-  layout->setMargin(Style::WindowMargin);
+  layout->setContentsMargins(Style::WindowMargin, Style::WindowMargin, Style::WindowMargin, Style::WindowMargin);
   layout->setSpacing(0);
   layout->setAlignment(Qt::AlignTop);
   setLayout(layout);
@@ -65,8 +65,8 @@ void BSXSettingsWindow::initializeUi() {
   }
   
   dateTime->setCalendarPopup(true);
-  dateTime->setTimeSpec(Qt::UTC);
-  dateTime->setDateTime(QDateTime::fromTime_t(SNES::config().sat.custom_time).toTimeSpec(Qt::UTC));
+  dateTime->setTimeZone(QTimeZone::UTC);
+  dateTime->setDateTime(QDateTime::fromSecsSinceEpoch(SNES::config().sat.custom_time).toTimeZone(QTimeZone::UTC));
   
   sizeCombo->setCurrentIndex(SNES::config().sat.default_size);
 }
@@ -78,7 +78,7 @@ void BSXSettingsWindow::timeSettingToggled() {
 }
 
 void BSXSettingsWindow::customTimeSet() {
-  SNES::config().sat.custom_time = dateTime->dateTime().toTime_t();
+  SNES::config().sat.custom_time = dateTime->dateTime().toSecsSinceEpoch();
 }
 
 void BSXSettingsWindow::defaultSizeSet() {

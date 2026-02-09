@@ -116,7 +116,7 @@ inline NewFolderDialog::NewFolderDialog(FileDialog *fileDialog) : parent(fileDia
 
   layout = new QVBoxLayout;
   layout->setAlignment(Qt::AlignTop);
-  layout->setMargin(5);
+  layout->setContentsMargins(5, 5, 5, 5);
   layout->setSpacing(5);
   setLayout(layout);
 
@@ -309,7 +309,7 @@ inline FileDialog::FileDialog() {
   resize(640, 360);
 
   layout = new QVBoxLayout;
-  layout->setMargin(5);
+  layout->setContentsMargins(5, 5, 5, 5);
   layout->setSpacing(5);
   setLayout(layout);
 
@@ -319,7 +319,7 @@ inline FileDialog::FileDialog() {
   pathBox = new QComboBox;
   pathBox->setEditable(true);
   pathBox->setMinimumContentsLength(16);
-  pathBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLength);
+  pathBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   pathBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   navigationLayout->addWidget(pathBox);
 
@@ -359,7 +359,7 @@ inline FileDialog::FileDialog() {
 
   filterBox = new QComboBox;
   filterBox->setMinimumContentsLength(16);
-  filterBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLength);
+  filterBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   filterBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   controlLayout->addWidget(filterBox);
 

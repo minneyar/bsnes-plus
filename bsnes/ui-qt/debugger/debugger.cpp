@@ -49,7 +49,7 @@ Debugger::Debugger() {
   application.windowList.append(this);
 
   layout = new QVBoxLayout;
-  layout->setMargin(Style::WindowMargin);
+  layout->setContentsMargins(Style::WindowMargin, Style::WindowMargin, Style::WindowMargin, Style::WindowMargin);
   layout->setSpacing(Style::WidgetSpacing);
   setLayout(layout);
 
@@ -455,7 +455,7 @@ void Debugger::synchronize() {
 
 void Debugger::echo(const char *message) {
   console->moveCursor(QTextCursor::End);
-  console->insertHtml(QString::fromUtf8(message));
+  console->insertHtml(QString::fromUtf8(message, -1));
 }
 
 void Debugger::hide() {

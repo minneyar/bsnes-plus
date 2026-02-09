@@ -305,7 +305,7 @@ void DisassemblerView::mousePressEvent(QMouseEvent * event) {
   bool left = event->button() & Qt::LeftButton;
 
   // Calculate the visible row from the mouse position.
-  int row = (event->y() - lineOffset + charHeight) / charHeight;
+  int row = (event->position().y() - lineOffset + charHeight) / charHeight;
   if (row >= 0 && row < (int)lines.size()) { 
     // Make sure this line isn’t empty before selecting.
     if (!lines[row].line.isEmpty()) {
@@ -440,14 +440,14 @@ void DisassemblerView::copyInstructions() {
       
       // Convert the nall::string opcode text into a QString.
       // (Assuming nall::string overloads operator const char*())
-      QString qLineText = QString::fromUtf8((const char *)line.text);
+      QString qLineText = QString::fromUtf8((const char *)line.text, -1);
       lineStr += qLineText;
       
       QString paramsStr;
       QString directComment;
       
       // Convert the nall::string parameter format into a QString similarly.
-      QString qParamFormat = QString::fromUtf8((const char *)line.paramFormat);
+      QString qParamFormat = QString::fromUtf8((const char *)line.paramFormat, -1);
       if (!qParamFormat.isEmpty()) {
         int left = 0;
         int textLength = qParamFormat.length();
@@ -557,7 +557,7 @@ void DisassemblerView::mouseMoveEvent(QMouseEvent *e) {
   switch (mouseState) {
   case STATE_RESIZING_COLUMN:
     {
-      int32_t newSize = mouseStateValue2 + (e->x() - mouseX);
+      int32_t newSize = mouseStateValue2 + (e->position().x() - mouseX);
       if (newSize < 10) {
         newSize= 10;
       }
@@ -569,8 +569,8 @@ void DisassemblerView::mouseMoveEvent(QMouseEvent *e) {
     break;
 
   default:
-    mouseX = e->x();
-    mouseY = e->y();
+    mouseX = e->position().x();
+    mouseY = e->position().y();
     updateCurrentMousePosition();
   }
 }
