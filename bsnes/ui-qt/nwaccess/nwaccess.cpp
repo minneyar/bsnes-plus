@@ -79,7 +79,7 @@ static int toInt(const QString& s, int def=0)
 {
     if (s.isEmpty()) return def;
     bool ok = false;
-    int res = (s[0]=='$') ? s.midRef(1).toInt(&ok,16) : s.toInt(&ok);
+    int res = (s[0]=='$') ? QStringView{ s }.mid(1).toInt(&ok,16) : s.toInt(&ok);
     return ok ? res : def;
 }
 
