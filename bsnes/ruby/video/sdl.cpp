@@ -3,15 +3,17 @@
 #include <X11/extensions/Xv.h>
 #include <X11/extensions/Xvlib.h>
 #include <X11/extensions/XShm.h>
-#include <SDL/SDL.h>
+#include <SDL3/SDL.h>
 
 namespace ruby {
 
 class pVideoSDL {
 public:
   Display *display;
+  SDL_Window *window;
   SDL_Surface *screen, *buffer;
   unsigned iwidth, iheight;
+  int lastWidth, lastHeight;
 
   struct {
     uintptr_t handle;
@@ -40,15 +42,17 @@ public:
   }
 
   void resize(unsigned width, unsigned height) {
+    //fprintf(stderr, "Resize to: %d/%d\n", width, height);
     if(iwidth >= width && iheight >= height) return;
 
     iwidth  = max(width,  iwidth);
     iheight = max(height, iheight);
 
-    if(buffer) SDL_FreeSurface(buffer);
-    buffer = SDL_CreateRGBSurface(
-      SDL_SWSURFACE, iwidth, iheight, 32,
-      0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000
+    if(buffer) SDL_DestroySurface(buffer);
+    buffer = SDL_CreateSurface(
+      iwidth, iheight,
+      SDL_GetPixelFormatForMasks(32,
+      0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000)
     );
     clear();
   }
@@ -91,6 +95,12 @@ public:
     XWindowAttributes attributes;
     XGetWindowAttributes(display, settings.handle, &attributes);
 
+    if (lastWidth != attributes.width || lastHeight != attributes.height) {
+      initScreen();
+      lastWidth = attributes.width;
+      lastHeight = attributes.height;
+    }
+
     SDL_Rect src, dest;
 
     src.x = 0;
@@ -103,19 +113,54 @@ public:
     dest.w = attributes.width;
     dest.h = attributes.height;
 
-    SDL_SoftStretch(buffer, &src, screen, &dest);
-    SDL_UpdateRect(screen, dest.x, dest.y, dest.w, dest.h);
+    //fprintf(stderr, "src  w/h: %d/%d\n", settings.width, settings.height);
+    //fprintf(stderr, "dest w/h: %d/%d\n", attributes.width, attributes.height);
+    bool result = false;
+    result = SDL_StretchSurface(buffer, &src, screen, &dest, SDL_SCALEMODE_NEAREST);
+    if (!result) {
+      fprintf(stderr, "StretchSurface: %s\n", SDL_GetError());
+    }
+    else {
+      result = SDL_UpdateWindowSurface(window);
+      if (!result) {
+        fprintf(stderr, "Window: %s\n", SDL_GetError());
+      }
+    }
+  }
+
+  void initScreen() {
+    // fprintf(stderr, "initScreen\n");
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER, (long int)settings.handle);
+    window = SDL_CreateWindowWithProperties(props);
+    if (window == NULL) {
+        fprintf(stderr, "%s\n", SDL_GetError());
+    }
+    screen = SDL_GetWindowSurface(window);
+    if (screen == NULL) {
+        fprintf(stderr, "%s\n", SDL_GetError());
+    }
   }
 
   bool init() {
     display = XOpenDisplay(0);
 
-    char env[512];
-    sprintf(env, "SDL_WINDOWID=%ld", (long int)settings.handle);
-    putenv(env);
+    bool result = SDL_Init(SDL_INIT_VIDEO);
+    if (!result) {
+      fprintf(stderr, "Init Video failure: %s\n", SDL_GetError());
+      return false;
+    }
+    
+    bool success = false;
+    success = SDL_DisableScreenSaver();
+    if (!success) {
+      fprintf(stderr, "Disable Screen Saver: %s\n", SDL_GetError());
+    }
 
-    SDL_InitSubSystem(SDL_INIT_VIDEO);
-    screen = SDL_SetVideoMode(2560, 1600, 32, SDL_HWSURFACE);
+    initScreen();
+
+    lastWidth = 0;
+    lastHeight = 0;
 
     buffer  = 0;
     iwidth  = 0;
@@ -127,7 +172,8 @@ public:
 
   void term() {
     XCloseDisplay(display);
-    SDL_FreeSurface(buffer);
+    SDL_DestroySurface(buffer);
+    SDL_DestroyWindow(window);
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
   }
 
